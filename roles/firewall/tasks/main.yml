@@ -17,7 +17,7 @@
   ansible.builtin.copy:
     dest: /etc/systemd/system/nftables.service.d/10-own-table.conf
     content: |
-      # {{ ansible_managed }}
+      # Géré par Ansible (Format-Server) : ne pas modifier à la main
       [Service]
       ExecStop=
       ExecStop=/usr/sbin/nft delete table inet {{ firewall_table }}

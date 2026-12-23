@@ -27,7 +27,7 @@
   ansible.builtin.copy:
     dest: /etc/apt/preferences.d/no-snapd
     content: |
-      # {{ ansible_managed }}
+      # Géré par Ansible (Format-Server) : ne pas modifier à la main
       Package: snapd
       Pin: release a=*
       Pin-Priority: -10
@@ -83,7 +83,7 @@
   ansible.builtin.copy:
     dest: /etc/systemd/journald.conf.d/10-size.conf
     content: |
-      # {{ ansible_managed }}
+      # Géré par Ansible (Format-Server) : ne pas modifier à la main
       [Journal]
       SystemMaxUse={{ base_journald_max_use }}
     owner: root
@@ -95,7 +95,7 @@
   ansible.builtin.copy:
     dest: /etc/systemd/system/systemd-networkd-wait-online.service.d/10-any.conf
     content: |
-      # {{ ansible_managed }}
+      # Géré par Ansible (Format-Server) : ne pas modifier à la main
       [Service]
       ExecStart=
       ExecStart=/lib/systemd/systemd-networkd-wait-online --any --timeout={{ base_wait_online_timeout }}
