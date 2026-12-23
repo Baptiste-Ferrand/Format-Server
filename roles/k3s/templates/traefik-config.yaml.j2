@@ -20,7 +20,7 @@ spec:
         acme:
           email: "{{ k3s_traefik_acme_email }}"
           storage: /data/acme.json
-          tlsChallenge: {}
+          tlsChallenge: true
     # Les certificats sont conservés sur un volume : une seule instance de Traefik à la fois
     persistence:
       enabled: true

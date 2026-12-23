@@ -13,7 +13,8 @@
     dest: /etc/rancher/k3s/config.yaml
     owner: root
     group: root
-    mode: "0600"
+    # Lisible par tous : kubectl le lit, et il ne contient aucun secret
+    mode: "0644"
   notify: Restart k3s
 
 - name: 🔎 Get installed k3s version
@@ -75,3 +76,13 @@
     group: "{{ k3s_admin_user }}"
     mode: "0600"
   when: not ansible_check_mode or k3s_installed.rc == 0
+
+# Sans KUBECONFIG, le kubectl de k3s lit /etc/rancher/k3s/k3s.yaml (réservé à root)
+- name: 🔑 Point kubectl to the admin user's kubeconfig (zsh)
+  ansible.builtin.lineinfile:
+    path: "/home/{{ k3s_admin_user }}/.zshenv"
+    line: 'export KUBECONFIG="$HOME/.kube/config"'
+    create: true
+    owner: "{{ k3s_admin_user }}"
+    group: "{{ k3s_admin_user }}"
+    mode: "0644"
