@@ -20,10 +20,11 @@ Les applications ne sont pas ici : elles sont déployées par Argo CD depuis le 
 | `base` | Paquets, durcissement SSH, clés autorisées, sudo, journald, services inutiles masqués, modules noyau, redémarrage si nécessaire |
 | `firewall` | nftables (IPv4 + IPv6) : seuls 22, 80 et 443 sont ouverts sur `eth0`. Table dédiée : les règles de k3s ne sont jamais effacées |
 | `k3s` | k3s (version figée), Traefik intégré configuré pour Let's Encrypt (TLS challenge) et la redirection HTTP → HTTPS, kubeconfig pour `user` |
+| `sealed_secrets` | Clé de chiffrement de Sealed Secrets (stockée dans le vault), installée avant le contrôleur : un Pi reconstruit relit tous les secrets chiffrés de rpi-gitops |
 | `argocd` | Chart Helm Argo CD appliqué par k3s, accès `https://argocd.coak.fr`, application racine pointant vers `rpi-gitops/apps` |
 
 Variables non secrètes : `group_vars/rpi.yml` et `roles/*/defaults/main.yml`.
-Secrets : `host_vars/ssh.coak.fr.yml`, chiffré avec Ansible Vault (`acme_email`, `argocd_admin_password_bcrypt`, ...).
+Secrets : `host_vars/ssh.coak.fr.yml`, chiffré avec Ansible Vault (`acme_email`, `argocd_admin_password_bcrypt`, `sealed_secrets_tls_crt`/`sealed_secrets_tls_key`, ...).
 
 ## CI/CD (GitHub Actions)
 

@@ -1,0 +1,8 @@
+---
+# Clé de chiffrement de Sealed Secrets, installée AVANT qu'Argo CD déploie le contrôleur
+# (rpi-gitops : apps/sealed-secrets.yaml). Le contrôleur la reprend au lieu d'en générer une :
+# un Pi reconstruit peut donc relire tous les SealedSecret du dépôt GitOps.
+# Les valeurs (sealed_secrets_tls_crt, sealed_secrets_tls_key) sont dans le vault (host_vars).
+sealed_secrets_namespace: "kube-system"
+# Doit correspondre à secretName (préfixe des clés) dans les values du chart : sealed-secrets-key par défaut
+sealed_secrets_key_name: "sealed-secrets-key"

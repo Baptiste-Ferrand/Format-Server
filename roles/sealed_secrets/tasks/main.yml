@@ -1,0 +1,21 @@
+---
+- name: 🔎 Verify the Sealed Secrets key pair is in the vault
+  ansible.builtin.assert:
+    that:
+      - sealed_secrets_tls_crt is defined
+      - "'BEGIN CERTIFICATE' in sealed_secrets_tls_crt"
+      - sealed_secrets_tls_key is defined
+      - "'PRIVATE KEY' in sealed_secrets_tls_key"
+    fail_msg: "sealed_secrets_tls_crt / sealed_secrets_tls_key absents ou invalides dans host_vars (vault)"
+    quiet: true
+  no_log: true
+
+# Envoyé par stdin : la clé privée n'est jamais écrite sur le disque du Pi en dehors de k3s.
+- name: 🔑 Install the Sealed Secrets key (before Argo CD deploys the controller)
+  ansible.builtin.command:
+    cmd: /usr/local/bin/k3s kubectl apply -f -
+    stdin: "{{ lookup('ansible.builtin.template', 'sealed-secrets-key.yaml.j2') }}"
+  register: sealed_secrets_key_apply
+  changed_when: "'unchanged' not in sealed_secrets_key_apply.stdout"
+  no_log: true
+  when: not ansible_check_mode

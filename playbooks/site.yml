@@ -6,4 +6,5 @@
     - { role: base, tags: base }
     - { role: firewall, tags: firewall }
     - { role: k3s, tags: k3s }
+    - { role: sealed_secrets, tags: sealed_secrets }
     - { role: argocd, tags: argocd }
