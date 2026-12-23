@@ -1,0 +1,59 @@
+---
+# Utilisateur d'administration (connexion SSH + sudo sans mot de passe, requis par Ansible)
+base_admin_user: "user"
+base_timezone: "Europe/Paris"
+
+# Clés SSH autorisées (ajoutées si absentes, jamais retirées). Défini dans group_vars/rpi.yml.
+base_authorized_keys: []
+
+base_packages:
+  - curl
+  - ca-certificates
+  - unattended-upgrades
+  # Module vxlan, nécessaire au réseau des pods (flannel) sur Ubuntu pour Raspberry Pi
+  - linux-modules-extra-raspi
+
+# Paquets retirés : inutiles sur ce serveur, ou remplacés par k3s (Docker)
+base_packages_absent:
+  - snapd
+  - bluez
+  - pi-bluetooth
+  - open-vm-tools
+  - landscape-common
+  - lxd-agent-loader
+  - docker-ce
+  - docker-ce-cli
+  - docker-ce-rootless-extras
+  - docker-buildx-plugin
+  - docker-compose-plugin
+  - containerd.io
+
+# Services masqués : paquets conservés car requis par ubuntu-server ou netplan
+base_masked_units:
+  - multipathd.service
+  - multipathd.socket
+  - iscsid.socket
+  - open-iscsi.service
+  - wpa_supplicant.service
+  - apport.service
+
+base_disabled_units:
+  - mdcheck_start.timer
+  - mdcheck_continue.timer
+  - mdmonitor-oneshot.timer
+  - apport-autoreport.timer
+  - apport-autoreport.path
+  - apport-forward.socket
+
+base_kernel_modules:
+  - overlay
+  - br_netfilter
+  - vxlan
+
+base_journald_max_use: "200M"
+
+# Délai d'attente du réseau au démarrage (sinon 2 min de blocage, eth0 étant "optional" dans netplan)
+base_wait_online_timeout: 30
+
+# Redémarre si un paquet l'exige (/var/run/reboot-required)
+base_reboot_if_required: true

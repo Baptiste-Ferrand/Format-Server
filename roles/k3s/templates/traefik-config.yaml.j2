@@ -1,0 +1,41 @@
+# {{ ansible_managed }}
+# Surcharge des valeurs du chart Traefik fourni par k3s.
+apiVersion: helm.cattle.io/v1
+kind: HelmChartConfig
+metadata:
+  name: traefik
+  namespace: kube-system
+spec:
+  valuesContent: |-
+    ports:
+      web:
+        http:
+          redirections:
+            entryPoint:
+              to: websecure
+              scheme: https
+              permanent: true
+    certificatesResolvers:
+      {{ k3s_traefik_cert_resolver }}:
+        acme:
+          email: "{{ k3s_traefik_acme_email }}"
+          storage: /data/acme.json
+          tlsChallenge: {}
+    # Les certificats sont conservés sur un volume : une seule instance de Traefik à la fois
+    persistence:
+      enabled: true
+      size: "{{ k3s_traefik_acme_storage_size }}"
+    updateStrategy:
+      type: Recreate
+      rollingUpdate: null
+    podSecurityContext:
+      fsGroup: 65532
+      fsGroupChangePolicy: OnRootMismatch
+    deployment:
+      initContainers:
+        - name: volume-permissions
+          image: busybox:1.37
+          command: ["sh", "-c", "touch /data/acme.json && chmod 600 /data/acme.json"]
+          volumeMounts:
+            - name: data
+              mountPath: /data

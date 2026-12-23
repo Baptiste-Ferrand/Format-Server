@@ -1,0 +1,40 @@
+# {{ ansible_managed }}
+# Installé par le contrôleur Helm intégré à k3s : aucun outil (helm, kubectl) requis côté Ansible.
+apiVersion: helm.cattle.io/v1
+kind: HelmChart
+metadata:
+  name: argocd
+  namespace: kube-system
+spec:
+  repo: "{{ argocd_chart_repo }}"
+  chart: argo-cd
+  version: "{{ argocd_chart_version }}"
+  targetNamespace: "{{ argocd_namespace }}"
+  createNamespace: true
+  valuesContent: |-
+    global:
+      domain: "{{ argocd_domain }}"
+    configs:
+      params:
+        # TLS terminé par Traefik
+        server.insecure: true
+      cm:
+        admin.enabled: true
+        exec.enabled: false
+        users.anonymous.enabled: false
+      secret:
+        argocdServerAdminPassword: "{{ argocd_admin_password_bcrypt }}"
+        argocdServerAdminPasswordMtime: "{{ argocd_admin_password_mtime }}"
+    server:
+      ingress:
+        enabled: true
+        ingressClassName: traefik
+        annotations:
+          traefik.ingress.kubernetes.io/router.entrypoints: websecure
+          traefik.ingress.kubernetes.io/router.tls: "true"
+          traefik.ingress.kubernetes.io/router.tls.certresolver: "{{ argocd_cert_resolver }}"
+    # Composants inutiles ici (pas de SSO pour l'instant, pas de notifications) : moins de RAM
+    dex:
+      enabled: false
+    notifications:
+      enabled: false

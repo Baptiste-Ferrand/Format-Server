@@ -1,0 +1,148 @@
+---
+- name: 🧠 Read available cgroup controllers
+  ansible.builtin.slurp:
+    src: /sys/fs/cgroup/cgroup.controllers
+  register: base_cgroup_controllers
+
+- name: 🧠 Verify memory cgroup is enabled (required by k3s)
+  ansible.builtin.assert:
+    that: "'memory' in (base_cgroup_controllers.content | b64decode)"
+    fail_msg: "Le contrôleur cgroup 'memory' est absent : ajouter cgroup_enable=memory à /boot/firmware/cmdline.txt"
+    quiet: true
+
+- name: 📦 Install base packages
+  ansible.builtin.apt:
+    name: "{{ base_packages }}"
+    state: present
+    update_cache: true
+    cache_valid_time: 3600
+
+- name: 🧹 Remove unused packages
+  ansible.builtin.apt:
+    name: "{{ base_packages_absent }}"
+    state: absent
+    purge: true
+
+- name: 📌 Prevent snapd from being reinstalled
+  ansible.builtin.copy:
+    dest: /etc/apt/preferences.d/no-snapd
+    content: |
+      # {{ ansible_managed }}
+      Package: snapd
+      Pin: release a=*
+      Pin-Priority: -10
+    owner: root
+    group: root
+    mode: "0644"
+
+- name: 🕐 Set timezone
+  community.general.timezone:
+    name: "{{ base_timezone }}"
+
+- name: 🔐 Harden SSH (keys only, no root login)
+  ansible.builtin.template:
+    src: sshd-hardening.conf.j2
+    dest: /etc/ssh/sshd_config.d/10-hardening.conf
+    owner: root
+    group: root
+    mode: "0644"
+    validate: /usr/sbin/sshd -t -f %s
+  notify: Reload ssh
+
+- name: 🔑 Authorize SSH keys
+  ansible.posix.authorized_key:
+    user: "{{ base_admin_user }}"
+    key: "{{ item }}"
+    state: present
+    exclusive: false
+  loop: "{{ base_authorized_keys }}"
+  loop_control:
+    label: "{{ item.split(' ')[-1] }}"
+
+- name: 👮 Allow passwordless sudo for the admin user
+  ansible.builtin.copy:
+    dest: "/etc/sudoers.d/90-{{ base_admin_user }}-nopasswd"
+    content: "{{ base_admin_user }} ALL=(ALL) NOPASSWD:ALL\n"
+    owner: root
+    group: root
+    mode: "0440"
+    validate: /usr/sbin/visudo -cf %s
+
+- name: 📁 Create systemd drop-in directories
+  ansible.builtin.file:
+    path: "{{ item }}"
+    state: directory
+    owner: root
+    group: root
+    mode: "0755"
+  loop:
+    - /etc/systemd/journald.conf.d
+    - /etc/systemd/system/systemd-networkd-wait-online.service.d
+
+- name: 📜 Limit journald disk usage
+  ansible.builtin.copy:
+    dest: /etc/systemd/journald.conf.d/10-size.conf
+    content: |
+      # {{ ansible_managed }}
+      [Journal]
+      SystemMaxUse={{ base_journald_max_use }}
+    owner: root
+    group: root
+    mode: "0644"
+  notify: Restart journald
+
+- name: 🌐 Wait only for eth0 at boot
+  ansible.builtin.copy:
+    dest: /etc/systemd/system/systemd-networkd-wait-online.service.d/10-any.conf
+    content: |
+      # {{ ansible_managed }}
+      [Service]
+      ExecStart=
+      ExecStart=/lib/systemd/systemd-networkd-wait-online --any --timeout={{ base_wait_online_timeout }}
+    owner: root
+    group: root
+    mode: "0644"
+  notify: Reload systemd
+
+- name: 🧩 Load kernel modules (now and at boot)
+  community.general.modprobe:
+    name: "{{ item }}"
+    state: present
+    persistent: present
+  loop: "{{ base_kernel_modules }}"
+
+- name: 🔇 Mask unused services
+  ansible.builtin.systemd_service:
+    name: "{{ item }}"
+    state: stopped
+    masked: true
+  loop: "{{ base_masked_units }}"
+
+- name: 🔇 Disable unused timers and sockets
+  ansible.builtin.systemd_service:
+    name: "{{ item }}"
+    state: stopped
+    enabled: false
+  loop: "{{ base_disabled_units }}"
+
+# packagekit est appelé par un crochet apt : masqué, il provoque une erreur à chaque apt
+- name: 🔓 Keep packagekit unmasked (on-demand, exits when idle)
+  ansible.builtin.systemd_service:
+    name: packagekit.service
+    masked: false
+
+- name: ⚙️ Apply pending handlers before a possible reboot
+  ansible.builtin.meta: flush_handlers
+
+- name: ♻️ Check if a reboot is required
+  ansible.builtin.stat:
+    path: /var/run/reboot-required
+  register: base_reboot_required
+
+- name: ♻️ Reboot if required by a package
+  ansible.builtin.reboot:
+    reboot_timeout: 600
+  when:
+    - base_reboot_if_required | bool
+    - base_reboot_required.stat.exists
+    - not ansible_check_mode

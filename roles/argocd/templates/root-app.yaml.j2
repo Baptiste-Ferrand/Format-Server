@@ -1,0 +1,21 @@
+# {{ ansible_managed }}
+# Application racine ("app of apps") : à partir d'ici, Argo CD gère le dépôt GitOps.
+# Pas de finalizer : supprimer cette application ne supprime pas les applications déployées.
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: "{{ argocd_root_app_name }}"
+  namespace: "{{ argocd_namespace }}"
+spec:
+  project: default
+  source:
+    repoURL: "{{ argocd_repo_url }}"
+    targetRevision: "{{ argocd_repo_revision }}"
+    path: "{{ argocd_repo_path }}"
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: "{{ argocd_namespace }}"
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true

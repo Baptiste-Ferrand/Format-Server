@@ -1,0 +1,14 @@
+# {{ ansible_managed }}
+node-name: "{{ k3s_node_name }}"
+write-kubeconfig-mode: "0600"
+# Chiffre les Secrets Kubernetes dans la base de k3s
+secrets-encryption: true
+{% if k3s_disable | length > 0 %}
+disable:
+{% for component in k3s_disable %}
+  - "{{ component }}"
+{% endfor %}
+{% endif %}
+kubelet-arg:
+  - "container-log-max-size={{ k3s_container_log_max_size }}"
+  - "container-log-max-files={{ k3s_container_log_max_files }}"

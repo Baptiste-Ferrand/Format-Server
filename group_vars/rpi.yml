@@ -1,0 +1,18 @@
+---
+# Variables non secrètes du Raspberry Pi.
+# Les secrets (acme_email, argocd_admin_password_bcrypt, ...) sont dans host_vars/ssh.coak.fr.yml (Ansible Vault).
+
+# Clés SSH autorisées pour l'utilisateur d'administration (ajoutées si absentes, jamais retirées).
+base_authorized_keys:
+  - "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAINm3nY/2RMyAPFCDwPVrN3XajdwsIYN/nf8dtpEl3Kdp backup@bitwarden"
+  - "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIC8fAKYWf7kuyGvJGRiHgmvFSvz53+4fsufyvMxgfiPL home"
+  - "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIPywhDF5ZgpRl+WZrjwDtXK2AklmtlZAqWkwGryFdicK runner"
+  - "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIGAK6RTD9+2vAOOhKOr+6edxYjvnisaBL51bq+5xJGGF work"
+
+# Argo CD
+argocd_domain: "argocd.coak.fr"
+
+# Dépôt GitOps lu par Argo CD (application racine)
+argocd_repo_url: "https://github.com/Baptiste-Ferrand/rpi-gitops.git"
+argocd_repo_revision: "main"
+argocd_repo_path: "apps"

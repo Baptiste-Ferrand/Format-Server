@@ -1,0 +1,12 @@
+---
+# Interface exposée (box). Le trafic interne de k3s (cni0, flannel) n'est pas filtré.
+firewall_wan_interface: "{{ ansible_default_ipv4.interface | default('eth0') }}"
+
+# Ports TCP ouverts depuis le réseau, en IPv4 et en IPv6 (SSH, HTTP, HTTPS)
+firewall_allowed_tcp_ports:
+  - 22
+  - 80
+  - 443
+
+# Table nftables dédiée : on ne touche jamais aux règles de k3s (pas de "flush ruleset")
+firewall_table: "host_firewall"

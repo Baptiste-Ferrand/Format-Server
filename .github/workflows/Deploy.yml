@@ -1,19 +1,31 @@
+---
 name: 🚀 Ansible Deploy
 
+# Déploiement uniquement manuel, depuis main (Actions → Ansible Deploy → Run workflow).
 on:
   workflow_dispatch:
     inputs:
       dry_run:
-        description: 'Mode check (dry-run)'
+        description: "Mode check (dry-run) : affiche les changements sans les appliquer"
         required: false
         default: false
         type: boolean
+      tags:
+        description: "Rôles à exécuter, séparés par des virgules (vide = tous) : base, firewall, k3s, argocd"
+        required: false
+        default: ""
+        type: string
 
-env:
-  ANSIBLE_HOST_KEY_CHECKING: "False"
+permissions:
+  contents: read
+
+concurrency:
+  group: deploy-rpi
+  cancel-in-progress: false
 
 jobs:
   deploy:
+    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
 
     steps:
@@ -23,20 +35,36 @@ jobs:
       - name: 🐍 Setup Python
         uses: actions/setup-python@v5
         with:
-          python-version: '3.11'
+          python-version: "3.13"
 
       - name: 📦 Install Ansible
-        run: pip install ansible
+        run: |
+          pip install -r requirements.txt
+          ansible-galaxy collection install -r requirements.yml
 
       - name: 🔑 Load SSH key
         uses: webfactory/ssh-agent@v0.9.0
         with:
           ssh-private-key: ${{ secrets.SSH_PRIVATE_KEY }}
 
-      - name: 🚀 Deploy to server
+      - name: 🔏 Trust the server's SSH host key
+        env:
+          SSH_KNOWN_HOSTS: ${{ secrets.SSH_KNOWN_HOSTS }}
         run: |
-          echo '${{ secrets.VAULT_PASSWORD }}' > vault_pass.txt
-          ansible-playbook -i hosts playbooks/site.yml \
-            --vault-password-file vault_pass.txt \
-            ${{ inputs.dry_run == 'true' && '--check' || '' }}
-          rm vault_pass.txt
+          mkdir -p ~/.ssh
+          printf '%s\n' "$SSH_KNOWN_HOSTS" >> ~/.ssh/known_hosts
+          chmod 600 ~/.ssh/known_hosts
+
+      - name: 🚀 Deploy to server
+        env:
+          VAULT_PASSWORD: ${{ secrets.VAULT_PASSWORD }}
+          DRY_RUN: ${{ inputs.dry_run }}
+          TAGS: ${{ inputs.tags }}
+        run: |
+          trap 'rm -f vault_pass.txt' EXIT
+          printf '%s' "$VAULT_PASSWORD" > vault_pass.txt
+          chmod 600 vault_pass.txt
+          args=()
+          if [ "$DRY_RUN" = "true" ]; then args+=(--check --diff); fi
+          if [ -n "$TAGS" ]; then args+=(--tags "$TAGS"); fi
+          ansible-playbook playbooks/site.yml --vault-password-file vault_pass.txt "${args[@]}"
