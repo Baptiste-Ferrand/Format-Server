@@ -1,0 +1,22 @@
+---
+# Version figée de k3s (canal stable au 2026-12-23)
+k3s_version: "v1.37.4+k3s1"
+k3s_install_script_url: "https://get.k3s.io"
+
+k3s_node_name: "rpi"
+k3s_admin_user: "{{ base_admin_user | default('user') }}"
+
+# Composants intégrés à désactiver (traefik, servicelb, metrics-server, local-storage) : aucun
+k3s_disable: []
+
+# Rotation des logs des conteneurs (gérée par le kubelet)
+k3s_container_log_max_size: "10Mi"
+k3s_container_log_max_files: 3
+
+# Dossier dont k3s applique automatiquement les manifests (charts Helm compris)
+k3s_manifests_dir: "/var/lib/rancher/k3s/server/manifests"
+
+# Traefik intégré à k3s : Let's Encrypt en TLS challenge, comme en V1
+k3s_traefik_cert_resolver: "letsencrypt"
+k3s_traefik_acme_email: "{{ acme_email }}"
+k3s_traefik_acme_storage_size: "128Mi"

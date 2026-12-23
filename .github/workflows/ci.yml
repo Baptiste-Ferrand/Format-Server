@@ -1,0 +1,37 @@
+---
+name: 🔎 Ansible CI
+
+# Vérifications automatiques à chaque Pull Request vers main. Aucun accès au Raspberry Pi.
+on:
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  lint:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: 📥 Checkout repository
+        uses: actions/checkout@v4
+
+      - name: 🐍 Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+
+      - name: 📦 Install Ansible and linters
+        run: |
+          pip install -r requirements.txt
+          ansible-galaxy collection install -r requirements.yml
+
+      - name: 🧹 YAML lint
+        run: yamllint .
+
+      - name: 🧪 Playbook syntax check
+        run: ansible-playbook playbooks/site.yml --syntax-check
+
+      - name: 🔍 Ansible lint
+        run: ansible-lint

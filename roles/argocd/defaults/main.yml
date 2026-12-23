@@ -1,0 +1,21 @@
+---
+argocd_namespace: "argocd"
+
+# Chart Helm officiel, version figée (installé par le contrôleur Helm de k3s)
+argocd_chart_repo: "https://argoproj.github.io/argo-helm"
+argocd_chart_version: "10.20.13"
+
+argocd_domain: "argocd.coak.fr"
+argocd_cert_resolver: "{{ k3s_traefik_cert_resolver | default('letsencrypt') }}"
+
+# Mot de passe admin, hash bcrypt (Vault : argocd_admin_password_bcrypt)
+argocd_admin_password_mtime: "2026-12-23T00:00:00Z"
+
+# Application racine : Argo CD gère ensuite tout ce qui se trouve dans ce dossier du dépôt GitOps
+argocd_root_app_name: "root"
+argocd_repo_url: ""
+argocd_repo_revision: "main"
+argocd_repo_path: "apps"
+
+argocd_manifests_dir: "{{ k3s_manifests_dir | default('/var/lib/rancher/k3s/server/manifests') }}"
+argocd_bootstrap_dir: "/var/lib/rancher/argocd-bootstrap"

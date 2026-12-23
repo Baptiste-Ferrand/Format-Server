@@ -1,0 +1,8 @@
+# {{ ansible_managed }}
+# Lu avant les autres fichiers de sshd_config.d : la première valeur l'emporte.
+PasswordAuthentication no
+KbdInteractiveAuthentication no
+PermitRootLogin no
+PermitEmptyPasswords no
+PubkeyAuthentication yes
+MaxAuthTries 3

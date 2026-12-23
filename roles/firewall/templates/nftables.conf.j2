@@ -1,0 +1,27 @@
+#!/usr/sbin/nft -f
+# {{ ansible_managed }}
+#
+# Pare-feu de l'hôte, en IPv4 et en IPv6 (famille inet).
+# Ne JAMAIS utiliser "flush ruleset" ici : cela effacerait les règles réseau de k3s.
+# Seul le trafic entrant par {{ firewall_wan_interface }} à destination du Pi lui-même est filtré.
+
+table inet {{ firewall_table }}
+delete table inet {{ firewall_table }}
+
+table inet {{ firewall_table }} {
+  chain input {
+    type filter hook input priority filter; policy accept;
+    iifname "{{ firewall_wan_interface }}" jump wan_in
+  }
+
+  chain wan_in {
+    ct state established,related accept
+    ct state invalid drop
+    meta l4proto icmp accept
+    meta l4proto ipv6-icmp accept
+    # Réponses DHCPv4 et DHCPv6
+    udp dport { 68, 546 } accept
+    tcp dport { {{ firewall_allowed_tcp_ports | join(', ') }} } accept
+    counter drop
+  }
+}

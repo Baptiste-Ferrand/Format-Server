@@ -1,9 +1,9 @@
 ---
-- name: 🏗️ Setup infrastructure RPI
-  hosts: all
+- name: 🏗️ Setup RPI (k3s + Argo CD)
+  hosts: rpi
   become: true
   roles:
-    - { role: infra,      tags: infra }
-    - { role: traefik,    tags: traefik }
-    - { role: monitoring, tags: monitoring }
-    - { role: watchtower, tags: watchtower }
+    - { role: base, tags: base }
+    - { role: firewall, tags: firewall }
+    - { role: k3s, tags: k3s }
+    - { role: argocd, tags: argocd }
