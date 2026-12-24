@@ -1,4 +1,15 @@
 ---
+- name: 🧮 Set kernel parameters for Kubernetes
+  ansible.posix.sysctl:
+    name: "{{ item.key }}"
+    value: "{{ item.value }}"
+    sysctl_file: /etc/sysctl.d/90-k3s.conf
+    state: present
+    reload: true
+  loop: "{{ k3s_sysctl | dict2items }}"
+  loop_control:
+    label: "{{ item.key }}={{ item.value }}"
+
 - name: 📁 Create k3s configuration directory
   ansible.builtin.file:
     path: /etc/rancher/k3s

@@ -6,6 +6,13 @@ k3s_install_script_url: "https://get.k3s.io"
 k3s_node_name: "rpi"
 k3s_admin_user: "{{ base_admin_user | default('user') }}"
 
+# Limites inotify du noyau. Valeurs par défaut d'Ubuntu (128 instances par utilisateur) trop basses
+# pour un nœud Kubernetes : le kubelet utilise une instance par flux de logs suivi (kubectl logs -f,
+# collecte Alloy), qui échoue sinon avec « couldn't initialize inotify: too many open files ».
+k3s_sysctl:
+  fs.inotify.max_user_instances: 8192
+  fs.inotify.max_user_watches: 524288
+
 # Composants intégrés à désactiver (traefik, servicelb, metrics-server, local-storage) : aucun
 k3s_disable: []
 
