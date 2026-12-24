@@ -19,3 +19,13 @@ spec:
     automated:
       prune: true
       selfHeal: true
+    syncOptions:
+      # Conserver les champs ignorés ci-dessous lors des synchronisations
+      - RespectIgnoreDifferences=true
+  # Argo CD Image Updater (méthode « argocd ») écrit l'image à déployer directement dans
+  # l'Application, dans le cluster. Sans cette exception, selfHeal l'effacerait aussitôt.
+  ignoreDifferences:
+    - group: argoproj.io
+      kind: Application
+      jqPathExpressions:
+        - .spec.source.kustomize.images
